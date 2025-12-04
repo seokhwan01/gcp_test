@@ -1,0 +1,9 @@
+flask
+flask-socketio
+eventlet
+paho-mqtt
+ultralytics
+opencv-python-headless
+sqlalchemy
+pandas
+numpy

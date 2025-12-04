@@ -1,0 +1,17 @@
+version: "3.9"
+
+services:
+  flask-server:
+    build: .
+    container_name: capstone_flask
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities: [gpu]
+    runtime: nvidia
