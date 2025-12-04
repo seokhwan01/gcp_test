@@ -12,6 +12,7 @@ from datetime import datetime
 
 from flask import Flask, send_from_directory
 from ultralytics import YOLO
+import torch  # ✅ GPU / CUDA 확인용
 
 # ------------------ Flask (웹 페이지) ------------------
 app = Flask(__name__)
@@ -25,8 +26,27 @@ def index():
 clients = set()
 frame_queue = queue.Queue()
 
-# ✅ YOLO 모델 로드
+# ✅ YOLO 모델 로드 + GPU/CPU 설정
+print("🔧 YOLO 모델 로드 중...")
 model = YOLO("best.pt")   # 🔥 너 모델 경로에 맞게
+
+print("====== CUDA / GPU Debug Info ======")
+print("🧩 PyTorch CUDA Available:", torch.cuda.is_available())
+print("🖥️ GPU 개수:", torch.cuda.device_count())
+
+if torch.cuda.is_available():
+    gpu_name = torch.cuda.get_device_name(0)
+    print(f"🔥 사용 중인 GPU: {gpu_name}")
+    DEVICE = "cuda"
+    model.to(DEVICE)
+    print("➡️ YOLO 모델을 GPU(cuda)로 이동 완료")
+else:
+    print("⚠️ CUDA 사용 불가 → CPU로 동작합니다.")
+    DEVICE = "cpu"
+    model.to(DEVICE)
+
+print("현재 YOLO 추론 디바이스:", DEVICE)
+print("===================================")
 
 # 중앙 ROI 기준 (0~1 비율)
 CENTER_MIN = 0.4
@@ -58,7 +78,7 @@ async def broadcast(message: str):
 
 
 def yolo_worker():
-    print("🚀 YOLO Worker 시작됨")
+    print("🚀 YOLO Worker 시작됨 (DEVICE =", DEVICE, ")")
     global loop
 
     while True:
@@ -85,7 +105,13 @@ def yolo_worker():
             x_max = int(w * CENTER_MAX)
             roi = raw_frame[:, x_min:x_max]
 
-            results = model.track(roi, persist=True, verbose=False)[0]
+            # ✅ YOLO 추론 시에도 device 명시
+            results = model.track(
+                roi,
+                persist=True,
+                verbose=False,
+                device=DEVICE
+            )[0]
 
             if results.boxes is not None:
                 for box in results.boxes:
@@ -96,7 +122,7 @@ def yolo_worker():
                     conf = float(box.conf[0])
 
                     # 👉 로그 출력
-                    print(f"🚗 차량 감지: id={track_id}, conf={conf:.3f}")
+                    print(f"🚗 차량 감지: id={track_id}, conf={conf:.3f}, device={DEVICE}")
 
                     # ROI → 전체 프레임 좌표 변환
                     rx1, ry1, rx2, ry2 = map(int, box.xyxy[0])
