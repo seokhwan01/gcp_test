@@ -6,7 +6,8 @@ services:
     container_name: capstone_flask
     restart: always
     ports:
-      - "5000:5000"
+      - "5000:5000"   # WebSocket
+      - "8000:8000"   # Flask
     environment:
       - NVIDIA_VISIBLE_DEVICES=all
     deploy:
@@ -14,4 +15,3 @@ services:
         reservations:
           devices:
             - capabilities: [gpu]
-    runtime: nvidia

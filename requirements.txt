@@ -1,9 +1,6 @@
 flask
-flask-socketio
-eventlet
-paho-mqtt
+websockets
 ultralytics
 opencv-python-headless
 sqlalchemy
-pandas
 numpy
